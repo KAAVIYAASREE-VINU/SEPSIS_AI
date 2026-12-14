@@ -1,3 +1,17 @@
+import { fetchAlerts } from './services/api';
+export interface AssessmentCalculationResult {
+  dataConfidence?: number | string;
+  riskScore: number;
+  riskLevel: 'LOW' | 'MODERATE' | 'HIGH';
+  trend: 'STABLE' | 'RISING' | 'RAPID_DETERIORATION' | 'IMPROVING';
+  riskDelta?: number;
+  mlProbability?: number | null;
+  dataCompleteness?: string;
+  shapDrivers?: any[];
+  contributingFactors?: any;
+
+  recommendation?: string;}
+
 import React, { useState, useEffect } from 'react';
 import { NavigationPage, Patient, VitalSigns, LabValues } from './types';
 import { Sidebar } from './components/Sidebar';
@@ -12,16 +26,15 @@ import { usePatients } from './hooks/usePatients';
 import {
   submitAssessment,
   AssessmentPayload,
-  BackendAssessment,
-} from './services/api';
+  BackendAssessment, } from './services/api';
 import { mapBackendAssessment, mapBackendPatient } from './services/mappers';
 import { getPatientHistory, getPatient } from './services/api';
-import { AssessmentCalculationResult } from './utils/sepsisCalculator';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Loading screen shown while patients are being fetched from the backend
 // ─────────────────────────────────────────────────────────────────────────────
 function LoadingScreen() {
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#f2f4f7]">
       <div className="text-center space-y-3">
@@ -79,7 +92,19 @@ export default function App() {
   }, [patients, selectedPatientId]);
 
   // Alert count based on live patient data
-  const alertCount = patients.filter(
+  const [backendAlertCount, setBackendAlertCount] = React.useState<number | null>(null);
+  const refreshAlertCount = React.useCallback(async () => {
+    try {
+      const rows = await fetchAlerts(false);
+      setBackendAlertCount(rows.length);
+    } catch {
+      // keep fallback count if unreachable
+    }
+  }, []);
+  React.useEffect(() => {
+    refreshAlertCount();
+  }, [refreshAlertCount, patients]);
+  const _unusedAlertCount = patients.filter(
     (p) => p.latestRiskLevel === 'HIGH' || p.latestTrend === 'RAPID_DETERIORATION'
   ).length;
 
@@ -151,6 +176,7 @@ export default function App() {
         riskDelta: newRecord.riskDelta,
         contributingFactors: newRecord.contributingFactors,
         dataConfidence: newRecord.dataConfidence,
+        shapDrivers: newRecord.shapDrivers,
         recommendation: newRecord.recommendation,
       };
 
@@ -265,6 +291,8 @@ export default function App() {
 
   const headerConfig = getHeaderConfig();
 
+
+  const alertCount = backendAlertCount ?? 0;
   return (
     <div className="flex min-h-screen bg-[#f2f4f7] font-sans text-[#111827]">
       <Sidebar
@@ -309,7 +337,7 @@ export default function App() {
           )}
 
           {currentPage === 'alerts' && (
-            <Alerts patients={patients} onViewProfile={handleViewProfile} />
+            <Alerts patients={patients} onViewProfile={handleViewProfile} onAlertsUpdated={() => { reload(); refreshAlertCount(); }} />
           )}
 
           {currentPage === 'history' && (

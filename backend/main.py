@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 from alerts import maybe_create_alert
 from database import Base, engine, get_db
 from models import Alert, Assessment, Patient
+from ml_service import score_and_explain
 from risk_engine import calculate_risk
 from schemas import (
     AlertResponse,
@@ -346,6 +347,46 @@ def create_assessment(
         trend_direction=trend_result["trend_direction"],
     )
 
+    current_row = {
+        "temperature": body.temperature,
+        "heart_rate": body.heart_rate,
+        "respiratory_rate": body.respiratory_rate,
+        "systolic_bp": body.systolic_bp,
+        "diastolic_bp": body.diastolic_bp,
+        "spo2": body.spo2,
+        "consciousness": body.consciousness,
+        "wbc": body.wbc,
+        "hemoglobin": body.hemoglobin,
+        "lactate": body.lactate,
+        "creatinine": body.creatinine,
+    }
+    prev_rows = [
+        {
+            "temperature": a.temperature,
+            "heart_rate": a.heart_rate,
+            "respiratory_rate": a.respiratory_rate,
+            "systolic_bp": a.systolic_bp,
+            "diastolic_bp": a.diastolic_bp,
+            "spo2": a.spo2,
+            "consciousness": a.consciousness,
+            "wbc": a.wbc,
+            "hemoglobin": a.hemoglobin,
+            "lactate": a.lactate,
+            "creatinine": a.creatinine,
+        }
+        for a in previous
+    ]
+    ml_result = score_and_explain(
+        current_row=current_row,
+        previous_rows=prev_rows,
+        age=float(patient.age or 55.0),
+    )
+    effective_ml_prob = (
+        ml_result["ml_probability"]
+        if ml_result.get("ml_model_ready") and ml_result.get("ml_probability") is not None
+        else final["ml_probability"]
+    )
+
     # 5. Persist assessment
     assessment_id = _assessment_uuid()
     now = datetime.utcnow()
@@ -365,7 +406,7 @@ def create_assessment(
         lactate=body.lactate,
         creatinine=body.creatinine,
         clinical_score=final["clinical_score"],
-        ml_probability=final["ml_probability"],
+        ml_probability=effective_ml_prob,
         trend_score=trend_result["trend_score"],
         risk_score=final["risk_score"],
         risk_level=final["risk_level"],
@@ -410,7 +451,7 @@ def create_assessment(
         creatinine=assessment.creatinine,
         risk_score=final["risk_score"],
         risk_level=final["risk_level"],
-        ml_probability=final["ml_probability"],
+        ml_probability=effective_ml_prob,
         clinical_score=final["clinical_score"],
         trend_score=trend_result["trend_score"],
         trend_direction=trend_result["trend_direction"],
@@ -419,6 +460,7 @@ def create_assessment(
         recommendation=final["recommendation"],
         data_quality=final["data_quality"],
         model_version=final["model_version"],
+        shap_drivers=ml_result.get("shap_drivers"),
     )
 
 

@@ -1,3 +1,11 @@
+export interface ShapDriver {
+  feature: string;
+  label: string;
+  value?: number | string | null;
+  shap_value: number;
+  direction?: string;
+}
+
 export type RiskLevel = 'LOW' | 'MODERATE' | 'HIGH';
 
 export type TrendDirection = 'RISING' | 'STABLE' | 'IMPROVING' | 'RAPID_DETERIORATION';
@@ -5,6 +13,7 @@ export type TrendDirection = 'RISING' | 'STABLE' | 'IMPROVING' | 'RAPID_DETERIOR
 export type ConsciousnessLevel = 'Alert' | 'Voice' | 'Pain' | 'Unresponsive';
 
 export interface VitalSigns {
+  diastolicBp?: number;
   temperature: number; // °C
   heartRate: number; // bpm
   respiratoryRate: number; // breaths/min
@@ -20,6 +29,7 @@ export interface LabValues {
 }
 
 export interface AssessmentRecord {
+  shapDrivers?: ShapDriver[];
   id: string;
   timestamp: string; // e.g. "15 Sep 2026, 04:30"
   timeLabel: string; // e.g. "04:30" or "T-4h"

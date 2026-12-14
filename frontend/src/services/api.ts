@@ -1,3 +1,11 @@
+export interface ShapDriver {
+  feature: string;
+  label: string;
+  value?: number | string | null;
+  shap_value: number;
+  direction?: string;
+}
+
 /**
  * api.ts — Typed API client for the SEPSIS-AI FastAPI backend.
  *
@@ -112,6 +120,7 @@ export interface BackendAssessment {
   contributing_factors: string[];
   recommendation: string;
   data_quality: string;
+  shap_drivers?: ShapDriver[] | null;
   model_version: string;
 }
 
@@ -213,3 +222,50 @@ export const acknowledgeAlert = (alertId: number) =>
 // Health
 export const checkHealth = () =>
   get<{ status: string }>('/health');
+
+
+export interface BackendAlertResponse {
+  id: number;
+  assessment_id: string;
+  patient_id: string;
+  created_at: string;
+  alert_type: string;
+  message: string;
+  acknowledged: boolean;
+  acknowledged_at?: string | null;
+  patient_name?: string | null;
+  ward?: string | null;
+  unit?: string | null;
+  bed?: string | null;
+  risk_score?: number | null;
+  risk_level?: string | null;
+  trend_direction?: string | null;
+  risk_delta?: number | null;
+}
+
+export const fetchAlerts = (acknowledged?: boolean): Promise<BackendAlertResponse[]> => {
+  const qs = acknowledged === undefined ? "" : `?acknowledged=${acknowledged}`;
+  return request<BackendAlertResponse[]>("GET", `/api/alerts${qs}`);
+};
+
+export const acknowledgeAlertApi = (alertId: number): Promise<BackendAlertResponse> =>
+  request<BackendAlertResponse>("PATCH", `/api/alerts/${alertId}/acknowledge`);
+
+
+export interface CreatePatientPayload {
+  display_name: string;
+  age: number;
+  gender: 'M' | 'F' | 'Other';
+  ward?: string;
+  unit?: string;
+  bed?: string;
+}
+
+export const createPatientApi = (payload: CreatePatientPayload): Promise<any> =>
+  request<any>("POST", "/api/patients", payload);
+
+export const updatePatientStatusApi = (
+  patientId: string,
+  status: 'active' | 'discharged'
+): Promise<any> =>
+  request<any>("PATCH", `/api/patients/${patientId}/status`, { status });

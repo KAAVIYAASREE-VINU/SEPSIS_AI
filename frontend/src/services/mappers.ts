@@ -209,6 +209,7 @@ export function mapBackendAssessment(a: BackendAssessment): AssessmentRecord {
     },
     contributingFactors: a.contributing_factors,
     dataConfidence: a.data_quality === 'complete' ? 96 : 88,
+    shapDrivers: a.shap_drivers ?? [],
     recommendation: a.recommendation,
   };
 }

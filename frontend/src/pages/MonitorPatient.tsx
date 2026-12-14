@@ -1,5 +1,4 @@
 import React from 'react';
-import { AssessmentCalculationResult } from '../utils/sepsisCalculator';
 import { LabValues, Patient, VitalSigns } from '../types';
 import { AssessmentForm } from '../components/AssessmentForm';
 
@@ -14,6 +13,16 @@ interface MonitorPatientProps {
   selectedPatientId?: string;
   backendResult?: AssessmentCalculationResult | null;
   submitting?: boolean;
+}
+
+export interface AssessmentCalculationResult {
+  riskScore: number;
+  riskLevel: 'LOW' | 'MODERATE' | 'HIGH';
+  trend: 'STABLE' | 'RISING' | 'RAPID_DETERIORATION' | 'IMPROVING';
+  riskDelta?: number;
+  mlProbability?: number | null;
+  dataCompleteness?: string;
+  shapDrivers?: any[];
 }
 
 export const MonitorPatient: React.FC<MonitorPatientProps> = ({

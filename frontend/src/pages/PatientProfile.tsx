@@ -1,5 +1,6 @@
 import React from 'react';
 import { Patient, NavigationPage } from '../types';
+import { updatePatientStatusApi } from '../services/api';
 import { RiskBadge } from '../components/RiskBadge';
 import { TrendIndicator } from '../components/TrendIndicator';
 import { VitalCard } from '../components/VitalCard';
@@ -29,6 +30,20 @@ export const PatientProfile: React.FC<PatientProfileProps> = ({
   onNavigate,
   onMonitorPatient,
 }) => {
+  const [discharging, setDischarging] = React.useState(false);
+  const handleDischarge = async () => {
+    setDischarging(true);
+    try {
+      await updatePatientStatusApi(patient.id, 'discharged');
+      onBack();
+      window.location.reload();
+    } catch (err) {
+      console.error('Failed to discharge patient:', err);
+    } finally {
+      setDischarging(false);
+    }
+  };
+
   // Helper to evaluate vital status for visual cues
   const getVitalStatus = (param: string, value: number): 'normal' | 'warning' | 'critical' => {
     switch (param) {
@@ -84,6 +99,14 @@ export const PatientProfile: React.FC<PatientProfileProps> = ({
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Patients Registry</span>
         </button>
+              <button
+                type="button"
+                disabled={discharging}
+                onClick={handleDischarge}
+                className="px-3 py-1.5 text-xs font-mono font-semibold border border-rose-300 text-rose-800 bg-rose-50 hover:bg-rose-100 rounded-[4px] cursor-pointer disabled:opacity-50"
+              >
+                {discharging ? 'Discharging…' : 'Discharge Patient'}
+              </button>
 
         <div className="flex items-center gap-2">
           <button

@@ -5,7 +5,7 @@ import {
   Patient,
   VitalSigns,
 } from '../types';
-import { calculateSepsisRisk, AssessmentCalculationResult } from '../utils/sepsisCalculator';
+import type { AssessmentCalculationResult } from '../pages/MonitorPatient';
 import { RiskBadge } from './RiskBadge';
 import { TrendIndicator } from './TrendIndicator';
 import {
@@ -34,6 +34,7 @@ interface FormState {
   heartRate: string;
   respiratoryRate: string;
   systolicBp: string;
+  diastolicBp: string;
   spo2: string;
   consciousness: ConsciousnessLevel;
   wbc: string;
@@ -47,6 +48,7 @@ interface FormErrors {
   heartRate?: string;
   respiratoryRate?: string;
   systolicBp?: string;
+  diastolicBp?: string;
   spo2?: string;
   consciousness?: string;
   wbc?: string;
@@ -70,6 +72,7 @@ export const AssessmentForm: React.FC<AssessmentFormProps> = ({
     heartRate: defaultPatient ? String(defaultPatient.currentVitals.heartRate) : '118',
     respiratoryRate: defaultPatient ? String(defaultPatient.currentVitals.respiratoryRate) : '26',
     systolicBp: defaultPatient ? String(defaultPatient.currentVitals.systolicBp) : '88',
+    diastolicBp: defaultPatient?.currentVitals?.diastolicBp ? String(defaultPatient.currentVitals.diastolicBp) : '58',
     spo2: defaultPatient ? String(defaultPatient.currentVitals.spo2) : '91',
     consciousness: defaultPatient ? defaultPatient.currentVitals.consciousness : 'Alert',
     wbc: defaultPatient?.currentLabs.wbc ? String(defaultPatient.currentLabs.wbc) : '16.5',
@@ -100,6 +103,7 @@ export const AssessmentForm: React.FC<AssessmentFormProps> = ({
         heartRate: String(p.currentVitals.heartRate),
         respiratoryRate: String(p.currentVitals.respiratoryRate),
         systolicBp: String(p.currentVitals.systolicBp),
+        diastolicBp: p.currentVitals.diastolicBp ? String(p.currentVitals.diastolicBp) : '58',
         spo2: String(p.currentVitals.spo2),
         consciousness: p.currentVitals.consciousness,
         wbc: p.currentLabs.wbc !== undefined ? String(p.currentLabs.wbc) : '',
@@ -306,6 +310,7 @@ export const AssessmentForm: React.FC<AssessmentFormProps> = ({
       heartRate: parseInt(formData.heartRate, 10),
       respiratoryRate: parseInt(formData.respiratoryRate, 10),
       systolicBp: parseInt(formData.systolicBp, 10),
+      diastolicBp: formData.diastolicBp.trim() ? parseInt(formData.diastolicBp, 10) : Math.round(parseInt(formData.systolicBp, 10) * 0.65),
       spo2: parseInt(formData.spo2, 10),
       consciousness: formData.consciousness,
     };
@@ -526,6 +531,24 @@ export const AssessmentForm: React.FC<AssessmentFormProps> = ({
                 <p className="text-[11px] text-red-600 mt-1 font-mono">{errors.systolicBp}</p>
               )}
             </div>
+            {/* Diastolic BP */}
+            <div>
+              <label className="block text-[11px] font-mono uppercase tracking-wider text-[#475569] mb-1">
+                Diastolic BP
+              </label>
+              <div className="relative">
+                <input
+                  type="number"
+                  step="1"
+                  value={formData.diastolicBp}
+                  onChange={(e) => handleChange('diastolicBp', e.target.value)}
+                  onBlur={() => handleBlur('diastolicBp')}
+                  placeholder="e.g. 60"
+                  className="w-full px-3 py-1.5 text-xs font-mono border border-slate-300 rounded-[4px] bg-white text-slate-900"
+                />
+                <span className="absolute right-2.5 top-1.5 text-[11px] font-mono text-slate-400">mmHg</span>
+              </div>
+            </div>
 
             {/* SpO2 */}
             <div>
@@ -734,7 +757,7 @@ export const AssessmentForm: React.FC<AssessmentFormProps> = ({
 
             <div className="flex items-center gap-3">
               <span className="text-xs font-mono text-[#64748b]">
-                Model Confidence:{' '}
+                Data Completeness:{' '}
                 <strong className="text-slate-900">{result.dataConfidence}%</strong>
               </span>
               {savedSuccess && (
@@ -874,7 +897,28 @@ export const AssessmentForm: React.FC<AssessmentFormProps> = ({
                 : 'bg-[#f0fdf4] border-emerald-300 text-emerald-950'
             }`}
           >
-            <div className="text-[11px] font-mono uppercase tracking-wider font-bold mb-1">
+                      {result.shapDrivers && result.shapDrivers.length > 0 && (
+            <div className="p-4 rounded-[6px] bg-[#f8fafc] border border-[#e2e8f0]">
+              <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-[#334155] mb-2">
+                Top ML Feature Drivers (SHAP Impact)
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                {result.shapDrivers.map((d, idx) => (
+                  <div
+                    key={idx}
+                    className="px-2.5 py-1.5 rounded-[4px] bg-white border border-[#e2e8f0] text-xs font-mono flex items-center justify-between gap-2"
+                  >
+                    <span className="text-[#1e293b] truncate">{d.feature} ({d.value})</span>
+                    <span className={d.impact >= 0 ? "text-red-700 font-bold shrink-0" : "text-emerald-700 font-bold shrink-0"}>
+                      {d.impact >= 0 ? `+${d.impact.toFixed(3)}` : d.impact.toFixed(3)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+<div className="text-[11px] font-mono uppercase tracking-wider font-bold mb-1">
               Clinical Action Recommendation
             </div>
             <p className="text-xs font-medium font-sans leading-relaxed">
