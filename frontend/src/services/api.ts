@@ -17,7 +17,7 @@ export interface ShapDriver {
  * ⚠ RESEARCH PROTOTYPE ONLY — NOT FOR CLINICAL USE.
  */
 
-const BASE = import.meta.env.VITE_API_BASE_URL || 'import.meta.env.VITE_API_URL || "https://sepsis-ai-bzjv.onrender.com"';
+const BASE = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || "https://sepsis-ai-bzjv.onrender.com";
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Core fetch wrapper
