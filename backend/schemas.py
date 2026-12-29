@@ -176,13 +176,6 @@ class AssessmentCreate(BaseModel):
         return v
 
 
-class ShapDriver(BaseModel):
-    feature: str
-    value: float
-    impact: float
-    direction: str
-
-
 class AssessmentResponse(BaseModel):
     assessment_id: str
     patient_id: str
@@ -215,7 +208,6 @@ class AssessmentResponse(BaseModel):
     recommendation: str
     data_quality: str
     model_version: str
-    shap_drivers: Optional[List[ShapDriver]] = None
 
     class Config:
         from_attributes = True

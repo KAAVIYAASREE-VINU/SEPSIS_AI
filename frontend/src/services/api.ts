@@ -12,12 +12,12 @@ export interface ShapDriver {
  * All risk calculation happens on the backend.
  * This module is the single source of truth for all HTTP communication.
  *
- * Backend base URL is read from VITE_API_BASE_URL (default: http://localhost:8000).
+ * Backend base URL is read from VITE_API_BASE_URL (default: import.meta.env.VITE_API_URL || "https://sepsis-ai-bzjv.onrender.com").
  *
  * ⚠ RESEARCH PROTOTYPE ONLY — NOT FOR CLINICAL USE.
  */
 
-const BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+const BASE = import.meta.env.VITE_API_BASE_URL || 'import.meta.env.VITE_API_URL || "https://sepsis-ai-bzjv.onrender.com"';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Core fetch wrapper
