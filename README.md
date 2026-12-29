@@ -14,6 +14,8 @@ The platform analyzes patient vital signs and laboratory parameters to estimate 
 
 It integrates a FastAPI backend, an ML inference and explainability pipeline, and a React-based dashboard.
 
+[[Live Demo](https://img.shields.io/badge/Live-Demo-brightgreen?style=for-the-badge)](https://sepsis-peach.vercel.app)
+
 ## Key Features
 
 - **ML-Based Risk Estimation:** Uses LightGBM / HistGradientBoostingClassifier for machine-learning-based risk estimation.
